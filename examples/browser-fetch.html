@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Meridian_IQ Browser Example</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+    }
+    body {
+      max-width: 600px;
+      margin: 40px auto;
+      padding: 20px;
+      background: #0a0a0a;
+      color: #e0e0e0;
+    }
+    h1 {
+      color: #fff;
+      font-size: 1.5rem;
+    }
+    .card {
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-radius: 8px;
+      padding: 20px;
+      margin: 20px 0;
+    }
+    button {
+      background: #2563eb;
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 1rem;
+      margin: 10px 0;
+    }
+    button:hover {
+      background: #1d4ed8;
+    }
+    button:disabled {
+      background: #4b5563;
+      cursor: not-allowed;
+    }
+    .result {
+      background: #111;
+      border: 1px solid #333;
+      border-radius: 4px;
+      padding: 15px;
+      margin-top: 15px;
+      font-family: 'Monaco', 'Menlo', monospace;
+      font-size: 0.85rem;
+      white-space: pre-wrap;
+      overflow-x: auto;
+    }
+    .tier-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .tier-city { background: #059669; color: white; }
+    .tier-metro { background: #0891b2; color: white; }
+    .tier-region { background: #d97706; color: white; }
+    .tier-state { background: #dc2626; color: white; }
+    .tier-abstain { background: #6b7280; color: white; }
+    .success { color: #10b981; }
+    .error { color: #ef4444; }
+    .location-display {
+      font-size: 1.2rem;
+      margin: 10px 0;
+    }
+    .meta {
+      color: #9ca3af;
+      font-size: 0.875rem;
+    }
+  </style>
+</head>
+<body>
+  <h1>🌐 Meridian_IQ Browser Example</h1>
+
+  <div class="card">
+    <h3>Get Your Location</h3>
+    <p class="meta">Physics-based geolocation using network measurements. No GPS required.</p>
+
+    <button id="locateBtn" onclick="getLocation()">Get Location</button>
+    <button id="locateProofBtn" onclick="getLocationWithProof()">Get Location + Proof</button>
+
+    <div id="result" class="result" style="display: none;"></div>
+  </div>
+
+  <div class="card">
+    <h3>Verify a Location</h3>
+    <p class="meta">Check if a claimed location matches network measurements.</p>
+
+    <input type="number" id="lat" placeholder="Latitude" step="0.0001" style="padding: 8px; margin: 5px; width: 120px;">
+    <input type="number" id="lon" placeholder="Longitude" step="0.0001" style="padding: 8px; margin: 5px; width: 120px;">
+    <br>
+    <button onclick="verifyLocation()">Verify Location</button>
+
+    <div id="verifyResult" class="result" style="display: none;"></div>
+  </div>
+
+  <script type="module">
+    // Import from CDN (when published) or local build
+    // import { Meridian_IQ, isCityLevel, formatLocation } from 'https://unpkg.com/@meridian_iq/client';
+
+    // For demo purposes, we'll use fetch directly
+    const API_KEY = 'YOUR_API_KEY'; // Replace with your API key
+    const API_URL = 'https://api.meridian-iq.com'; // Or your local server
+
+    // Make functions available globally for onclick handlers
+    window.getLocation = async function() {
+      const btn = document.getElementById('locateBtn');
+      const result = document.getElementById('result');
+
+      btn.disabled = true;
+      btn.textContent = 'Locating...';
+      result.style.display = 'block';
+      result.innerHTML = 'Measuring network latency to anchors...';
+
+      try {
+        const response = await fetch(`${API_URL}/v1/quick-locate`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-API-Key': API_KEY,
+          },
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          result.innerHTML = formatResult(data);
+        } else {
+          result.innerHTML = `<span class="error">Error: ${data.error?.message || 'Unknown error'}</span>`;
+        }
+      } catch (error) {
+        result.innerHTML = `<span class="error">Network error: ${error.message}</span>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Get Location';
+      }
+    };
+
+    window.getLocationWithProof = async function() {
+      const btn = document.getElementById('locateProofBtn');
+      const result = document.getElementById('result');
+
+      btn.disabled = true;
+      btn.textContent = 'Generating proof...';
+      result.style.display = 'block';
+      result.innerHTML = 'Creating cryptographic attestation...';
+
+      try {
+        const response = await fetch(`${API_URL}/v1/verify-location`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-API-Key': API_KEY,
+          },
+          body: JSON.stringify({ include_full_proof: true }),
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          result.innerHTML = formatResult(data, true);
+        } else {
+          result.innerHTML = `<span class="error">Error: ${data.error?.message || 'Unknown error'}</span>`;
+        }
+      } catch (error) {
+        result.innerHTML = `<span class="error">Network error: ${error.message}</span>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Get Location + Proof';
+      }
+    };
+
+    window.verifyLocation = async function() {
+      const lat = parseFloat(document.getElementById('lat').value);
+      const lon = parseFloat(document.getElementById('lon').value);
+      const result = document.getElementById('verifyResult');
+
+      if (isNaN(lat) || isNaN(lon)) {
+        result.style.display = 'block';
+        result.innerHTML = '<span class="error">Please enter valid coordinates</span>';
+        return;
+      }
+
+      result.style.display = 'block';
+      result.innerHTML = 'Verifying...';
+
+      try {
+        const response = await fetch(`${API_URL}/v1/verify-location`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-API-Key': API_KEY,
+          },
+          body: JSON.stringify({
+            ground_truth: { latitude: lat, longitude: lon },
+          }),
+        });
+
+        const data = await response.json();
+
+        if (data.success !== undefined) {
+          result.innerHTML = data.match
+            ? `<span class="success">✓ Location verified</span>\nConfidence: ${(data.confidence * 100).toFixed(1)}%\nDistance: ${data.distance_km?.toFixed(1) || '?'} km`
+            : `<span class="error">✗ Location mismatch</span>\nDistance: ${data.distance_km?.toFixed(1) || '?'} km\n${data.details || ''}`;
+        } else {
+          result.innerHTML = `<span class="error">Error: ${data.error?.message || 'Unknown error'}</span>`;
+        }
+      } catch (error) {
+        result.innerHTML = `<span class="error">Network error: ${error.message}</span>`;
+      }
+    };
+
+    function formatResult(data, showProof = false) {
+      const tierClass = `tier-${data.confidence.tier.toLowerCase()}`;
+
+      let html = `<div class="location-display">${data.context.nearest_city}, ${data.context.region}</div>`;
+      html += `<span class="tier-badge ${tierClass}">${data.confidence.tier}</span>`;
+      html += ` <span class="meta">${data.confidence.score}% confidence</span>\n\n`;
+      html += `Coordinates: ${data.location.latitude.toFixed(4)}, ${data.location.longitude.toFixed(4)}\n`;
+      html += `Error radius: ±${data.location.error_radius_km} km\n`;
+
+      if (data.context.timezone) {
+        html += `Timezone: ${data.context.timezone}\n`;
+      }
+
+      if (data.context.isp) {
+        html += `ISP: ${data.context.isp}\n`;
+      }
+
+      if (showProof && data.proof) {
+        html += `\n<span class="success">Cryptographic Proof</span>\n`;
+        html += `ID: ${data.proof.id}\n`;
+        html += `Hash: ${data.proof.hash?.slice(0, 32)}...\n`;
+        html += `Timestamp: ${data.proof.timestamp}\n`;
+      }
+
+      return html;
+    }
+  </script>
+</body>
+</html>

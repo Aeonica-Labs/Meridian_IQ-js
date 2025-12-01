@@ -1,0 +1,63 @@
+{
+  "name": "@meridian_iq/client",
+  "version": "0.1.0",
+  "description": "Official JavaScript/TypeScript SDK for Meridian_IQ - Physics-based geolocation with cryptographic proofs",
+  "author": "Aeonica Labs",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aeonica-labs/Meridian_IQ-js"
+  },
+  "homepage": "https://meridian-iq.com",
+  "keywords": [
+    "geolocation",
+    "location",
+    "gps-free",
+    "network-geolocation",
+    "rtt",
+    "tdoa",
+    "cryptographic-proof",
+    "attestation",
+    "meridian-iq",
+    "aeonica"
+  ],
+  "type": "module",
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/types/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/types/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "npm run build:esm && npm run build:cjs && npm run build:types",
+    "build:esm": "tsc -p tsconfig.esm.json",
+    "build:cjs": "tsc -p tsconfig.cjs.json",
+    "build:types": "tsc -p tsconfig.types.json",
+    "clean": "rm -rf dist",
+    "prepublishOnly": "npm run clean && npm run build",
+    "test": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "typescript": "^5.3.0",
+    "vitest": "^1.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

@@ -1,0 +1,20 @@
+# Source files (use dist instead)
+src/
+examples/
+tsconfig*.json
+
+# Development files
+.gitignore
+.github/
+.vscode/
+.idea/
+
+# Test files
+*.test.ts
+*.spec.ts
+__tests__/
+coverage/
+
+# Misc
+*.log
+.DS_Store
